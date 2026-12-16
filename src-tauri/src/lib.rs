@@ -118,11 +118,19 @@ fn get_focus_sessions(app: AppHandle) -> Result<Vec<FocusSessionLog>, String> {
 
 #[tauri::command]
 fn export_desktop_report(app: AppHandle, report: ExportReportRequest) -> Result<ExportReportResult, String> {
+    #[cfg(desktop)]
     let download_dir = app
         .path()
         .download_dir()
         .or_else(|_| app.path().desktop_dir())
         .map_err(|e| format!("Failed to get target download or desktop dir: {}", e))?;
+
+    #[cfg(mobile)]
+    let download_dir = app
+        .path()
+        .download_dir()
+        .or_else(|_| app.path().app_data_dir())
+        .map_err(|e| format!("Failed to get target download or app data dir: {}", e))?;
 
     let file_path = download_dir.join(&report.filename);
 
