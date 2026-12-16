@@ -14,6 +14,7 @@ import {
   Copy,
   Check,
   Cpu,
+  Smartphone,
 } from "lucide-react";
 
 const GITHUB_REPO = "Raamgopal8/Successor";
@@ -39,12 +40,19 @@ export default function LandingPage() {
         size: "~12 MB",
         source: "local",
       },
+      android: {
+        available: true,
+        url: `https://github.com/${GITHUB_REPO}/releases/latest`,
+        filename: "successor-v0.1.8-android.apk",
+        size: "~18 MB",
+        source: "github-actions",
+      },
     },
   });
 
-  const [downloadingPlatform, setDownloadingPlatform] = useState(null); // 'windows' | 'linux-deb' | null
+  const [downloadingPlatform, setDownloadingPlatform] = useState(null); // 'windows' | 'linux-deb' | 'android' | null
   const [downloadSuccess, setDownloadSuccess] = useState(null);
-  const [userOs, setUserOs] = useState("windows"); // 'windows' | 'linux'
+  const [userOs, setUserOs] = useState("windows"); // 'windows' | 'linux' | 'android'
   const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [gitHubFetched, setGitHubFetched] = useState(false);
 
@@ -52,7 +60,9 @@ export default function LandingPage() {
   useEffect(() => {
     if (typeof window !== "undefined" && navigator?.userAgent) {
       const ua = navigator.userAgent.toLowerCase();
-      if (ua.includes("linux") && !ua.includes("android")) {
+      if (ua.includes("android")) {
+        setUserOs("android");
+      } else if (ua.includes("linux")) {
         setUserOs("linux");
       } else {
         setUserOs("windows");
@@ -72,11 +82,12 @@ export default function LandingPage() {
           const release = await ghRes.json();
           const assets = release.assets || [];
 
-          // Find Windows (.exe or .msi) and Linux (.deb) assets
+          // Find Windows (.exe or .msi), Linux (.deb), and Android (.apk) assets
           const winAsset = assets.find(
             (a) => a.name.endsWith(".exe") || a.name.endsWith(".msi")
           );
           const debAsset = assets.find((a) => a.name.endsWith(".deb"));
+          const apkAsset = assets.find((a) => a.name.endsWith(".apk"));
 
           const formatSize = (bytes) => {
             if (!bytes) return null;
@@ -109,6 +120,13 @@ export default function LandingPage() {
                 filename: debAsset?.name || prev.platforms["linux-deb"].filename,
                 size: formatSize(debAsset?.size) || prev.platforms["linux-deb"].size,
                 source: debAsset ? "github-actions" : "local",
+              },
+              android: {
+                available: true,
+                url: apkAsset?.browser_download_url || prev.platforms.android.url,
+                filename: apkAsset?.name || prev.platforms.android.filename,
+                size: formatSize(apkAsset?.size) || prev.platforms.android.size,
+                source: apkAsset ? "github-actions" : "local",
               },
             },
           }));
@@ -173,6 +191,8 @@ export default function LandingPage() {
           matchedAsset = assets.find((a) => a.name.endsWith(".exe") || a.name.endsWith(".msi"));
         } else if (platformKey === "linux-deb") {
           matchedAsset = assets.find((a) => a.name.endsWith(".deb"));
+        } else if (platformKey === "android") {
+          matchedAsset = assets.find((a) => a.name.endsWith(".apk"));
         }
 
         if (matchedAsset?.browser_download_url) {
@@ -216,6 +236,7 @@ export default function LandingPage() {
   const currentVersionTag = versionData.releaseTag || `v${versionData.version}`;
   const winInfo = versionData.platforms?.windows || {};
   const debInfo = versionData.platforms?.["linux-deb"] || {};
+  const apkInfo = versionData.platforms?.android || {};
 
   return (
     <div style={styles.container}>
@@ -341,6 +362,43 @@ export default function LandingPage() {
               {downloadingPlatform === "linux-deb" ? (
                 <RefreshCw size={18} style={styles.spinningIcon} />
               ) : downloadSuccess === "linux-deb" ? (
+                <CheckCircle2 size={18} color="#4ade80" />
+              ) : (
+                <Download size={18} />
+              )}
+            </div>
+          </button>
+
+          {/* Android Mobile (.apk) Download Button */}
+          <button
+            type="button"
+            onClick={() => handleDirectDownload("android")}
+            disabled={downloadingPlatform === "android"}
+            style={{
+              ...styles.downloadButton,
+              ...(userOs === "android" ? styles.highlightedBtn : styles.secondaryBtn),
+            }}
+          >
+            <div style={styles.btnIconWrap}>
+              <Smartphone size={22} color={userOs === "android" ? "#ffffff" : "#34d399"} />
+            </div>
+            <div style={styles.buttonTextWrapper}>
+              <div style={styles.btnActionRow}>
+                <span style={styles.btnAction}>Download for Android</span>
+                <span style={styles.sizeBadge}>{apkInfo.size || "~18 MB"}</span>
+              </div>
+              <span style={styles.btnMeta}>
+                {downloadingPlatform === "android"
+                  ? "Connecting to Server..."
+                  : downloadSuccess === "android"
+                  ? "✓ Download Started!"
+                  : "Mobile APK Package (.apk)"}
+              </span>
+            </div>
+            <div style={styles.btnActionIcon}>
+              {downloadingPlatform === "android" ? (
+                <RefreshCw size={18} style={styles.spinningIcon} />
+              ) : downloadSuccess === "android" ? (
                 <CheckCircle2 size={18} color="#4ade80" />
               ) : (
                 <Download size={18} />

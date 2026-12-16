@@ -70,6 +70,79 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "Successor v__VERSION__"
-          releaseBody: "Successor desktop release with auto-updater manifest and cryptographic signature."
+          releaseBody: "Successor desktop & mobile release with auto-updater manifest and Android APK."
           releaseDraft: false
           prerelease: false
+
+  android-release:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK & Build-Tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "ndk;27.0.12077973" "build-tools;35.0.0" "platforms;android-35"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Install Rust Stable with Android Targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Install Node dependencies
+        run: npm ci || npm install
+
+      - name: Initialize Tauri Android Project
+        run: |
+          if [ ! -d "src-tauri/gen/android" ]; then
+            npx tauri android init
+          fi
+
+      - name: Build Android APK
+        run: npx tauri android build --apk --target aarch64
+
+      - name: Sign & Package Android APK
+        id: package_apk
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -z "$RAW_APK" ]; then
+            echo "No APK generated"
+            exit 1
+          fi
+          OUT_APK="successor-v${VERSION}-android.apk"
+          cp "$RAW_APK" "$OUT_APK"
+
+          # Sign APK if unsigned so Android devices can install directly
+          if [[ "$RAW_APK" == *"unsigned"* ]]; then
+            keytool -genkey -v -keystore release-key.jks -alias successor -keyalg RSA -keysize 2048 -validity 10000 -storepass successor123 -keypass successor123 -dname "CN=Successor,O=Successor,C=US"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks release-key.jks --ks-pass pass:successor123 --out "$OUT_APK" "$RAW_APK"
+          fi
+          echo "apk_path=$OUT_APK" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Android APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ inputs.tagName != '' && inputs.tagName || github.ref_name }}
+          files: ${{ steps.package_apk.outputs.apk_path }}

@@ -1,0 +1,17 @@
+{
+  "name": "Successor — Personal Productivity & Flow",
+  "short_name": "Successor",
+  "description": "Personal Productivity & Flow Workstation",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#faf8ff",
+  "theme_color": "#4648d4",
+  "icons": [
+    {
+      "src": "/image.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

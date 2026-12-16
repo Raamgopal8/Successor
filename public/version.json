@@ -14,6 +14,12 @@
       "url": "/downloads/successor-latest-linux.deb",
       "filename": "successor_0.1.8_amd64.deb",
       "size": "12 MB"
-    }   
+    },
+    "android": {
+      "available": true,
+      "url": "https://github.com/Raamgopal8/Successor/releases/latest",
+      "filename": "successor-v0.1.8-android.apk",
+      "size": "~18 MB"
+    }
   }
 }

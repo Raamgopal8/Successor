@@ -102,10 +102,10 @@ export const getLabelStyleHelper = (nameOrId, customLabels = DEFAULT_TASK_LABELS
   if (str.includes("p1") || str.includes("urgent") || str.includes("high-impact")) {
     return LABEL_COLOR_OPTIONS[0];
   }
-  if (str.includes("p2") || str.includes("strategic")) {
+  if (str.includes("p2") || str.includes("prior") || str.includes("strategic")) {
     return LABEL_COLOR_OPTIONS[3];
   }
-  if (str.includes("p3") || str.includes("maintenance")) {
+  if (str.includes("p3") || str.includes("less") || str.includes("maintenance")) {
     return LABEL_COLOR_OPTIONS[9];
   }
   if (str.includes("daily") || str.includes("focus")) {
@@ -1442,6 +1442,7 @@ export function AppProvider({ children }) {
           t.category === "Goal" ||
           t.category === "high-impact" ||
           t.priority?.includes("P1") ||
+          t.priority?.toLowerCase().includes("urgent") ||
           t.effort?.includes("Deep")
       ).length,
     [taskList]
